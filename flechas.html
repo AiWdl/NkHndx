@@ -142,9 +142,19 @@
         .reset-btn:hover {
             background-color: #d32f2f;
         }
+        .logo {
+            position: absolute;
+            max-width: 50px;
+            height: auto;
+            right: 20px;
+            top:50px;
+            z-index: 9999;
+            opacity: 0.6;
+        }
     </style>
 </head>
 <body>
+    <img src="https://webeditorsdc.pages.dev/insignia.png" alt="" class="logo">
     <div class="container">
         <div class="history-panel">
             <div class="history-title">Historial de Movimientos</div>
@@ -190,9 +200,9 @@
         
         // Variables para el dibujo
         let currentX, currentY;
-        const stepSize = 40; // Tamaño de cada paso (duplicado de 20 a 40)
-        const gridSize = 40; // Tamaño de la cuadrícula
-        const lineColor = '#2196F3'; // Color de las líneas
+        const stepSize = 40;
+        const gridSize = 40;
+        const lineColor = '#2196F3';
         let moveCount = 0;
         
         // Inicializar el dibujo
