@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dibujo con Flechas</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #f0f0f0;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            max-width: 1100px;
+            width: 100%;
+        }
+
+        .history-panel {
+            width: 150px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .history-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            text-align: center;
+            color: #333;
+        }
+
+        .history-list {
+            flex: 1;
+            overflow-y: auto;
+            border: 1px solid #E0E0E0;
+            border-radius: 4px;
+            padding: 10px;
+            min-height: 300px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f5f5f5;
+            border-radius: 4px;
+            padding: 8px;
+            font-size: 40px;
+            color: #333;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .history-item:first-child {
+            background-color: #E3F2FD;
+            font-weight: bold;
+            font-size: 20px;
+        }
+
+        .drawing-area {
+            width: 600px; /* Tamaño fijo en lugar de flex:1 */
+            height: 600px;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            position: relative;
+        }
+
+        canvas {
+            display: block;
+            background-color: white;
+            width: 100%;
+            height: 100%;
+        }
+
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            width: 150px;
+        }
+
+        .controls-row {
+            display: flex;
+            justify-content: center;
+        }
+
+        .arrow-btn {
+            width: 60px;
+            height: 60px;
+            font-size: 40px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.3s;
+            margin: 3px;
+        }
+
+        .arrow-btn:hover {
+            background-color: #45a049;
+        }
+
+        .arrow-btn:active {
+            transform: scale(0.95);
+        }
+
+        .reset-btn {
+            margin-top: 20px;
+            padding: 10px 15px;
+            background-color: #f44336;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .reset-btn:hover {
+            background-color: #d32f2f;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="history-panel">
+            <div class="history-title">Historial de Movimientos</div>
+            <div class="history-list" id="historyList">
+                <div class="history-item">Inicio</div>
+            </div>
+        </div>
+        
+        <div class="drawing-area">
+            <canvas id="drawingCanvas"></canvas>
+        </div>
+        
+        <div class="controls">
+            <div class="controls-row">
+                <button class="arrow-btn" id="upBtn">↑</button>
+            </div>
+            <div class="controls-row">
+                <button class="arrow-btn" id="leftBtn">←</button>
+                <button class="arrow-btn" id="rightBtn">→</button>
+            </div>
+            <div class="controls-row">
+                <button class="arrow-btn" id="downBtn">↓</button>
+            </div>
+            <button class="reset-btn" id="resetBtn">Reiniciar</button>
+        </div>
+    </div>
+
+    <script>
+        // Configuración inicial
+        const canvas = document.getElementById('drawingCanvas');
+        const ctx = canvas.getContext('2d');
+        const historyList = document.getElementById('historyList');
+        
+        // Ajustar tamaño del canvas para que coincida con el contenedor
+        function resizeCanvas() {
+            const container = document.querySelector('.drawing-area');
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            currentX = canvas.width / 2.5;
+            currentY = canvas.height / 2.5;
+            drawGrid();
+        }
+        
+        // Variables para el dibujo
+        let currentX, currentY;
+        const stepSize = 40; // Tamaño de cada paso (duplicado de 20 a 40)
+        const gridSize = 40; // Tamaño de la cuadrícula
+        const lineColor = '#2196F3'; // Color de las líneas
+        let moveCount = 0;
+        
+        // Inicializar el dibujo
+        function init() {
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Limpiar historial
+            historyList.innerHTML = '<div class="history-item">Inicio</div>';
+            moveCount = 0;
+        }
+        
+        // Dibujar cuadrícula
+        function drawGrid() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Fondo
+            ctx.fillStyle = '#FAFAFA';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Líneas de la cuadrícula
+            ctx.strokeStyle = '#E0E0E0';
+            ctx.lineWidth = 1;
+            
+            // Líneas verticales
+            for (let x = 0; x <= canvas.width; x += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            
+            // Líneas horizontales
+            for (let y = 0; y <= canvas.height; y += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+            
+            // Ejes centrales
+            ctx.strokeStyle = '#BDBDBD';
+            ctx.lineWidth = 2;
+            
+            // Eje X
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height / 2.5);
+            ctx.lineTo(canvas.width, canvas.height / 2.5);
+            ctx.stroke();
+            
+            // Eje Y
+            ctx.beginPath();
+            ctx.moveTo(canvas.width / 2.5, 0);
+            ctx.lineTo(canvas.width / 2.5, canvas.height);
+            ctx.stroke();
+            
+            // Dibujar punto actual
+            ctx.beginPath();
+            ctx.arc(currentX, currentY, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#FF5722';
+            ctx.fill();
+        }
+        
+        // Añadir movimiento al historial
+        function addToHistory(direction) {
+            moveCount++;
+            const historyItem = document.createElement('div');
+            historyItem.className = 'history-item';
+            
+            let symbol;
+            switch(direction) {
+                case 'up':
+                    symbol = '↑';
+                    break;
+                case 'down':
+                    symbol = '↓';
+                    break;
+                case 'left':
+                    symbol = '←';
+                    break;
+                case 'right':
+                    symbol = '→';
+                    break;
+            }
+            
+            historyItem.textContent = `${symbol}`;
+            historyList.appendChild(historyItem);
+            
+            // Auto-scroll al final del historial
+            historyList.scrollTop = historyList.scrollHeight;
+        }
+        
+        // Función para dibujar una línea en una dirección
+        function drawLine(direction) {
+            let newX = currentX;
+            let newY = currentY;
+            
+            // Calcular nueva posición según la dirección
+            switch(direction) {
+                case 'up':
+                    newY = currentY - stepSize;
+                    break;
+                case 'down':
+                    newY = currentY + stepSize;
+                    break;
+                case 'left':
+                    newX = currentX - stepSize;
+                    break;
+                case 'right':
+                    newX = currentX + stepSize;
+                    break;
+            }
+            
+            // Verificar límites con un margen para el grosor de la línea
+            const margin = 3;
+            if (newX < margin || newX > canvas.width - margin || 
+                newY < margin || newY > canvas.height - margin) {
+                alert("¡Has alcanzado el borde del lienzo!");
+                return;
+            }
+            
+            // Dibujar línea
+            ctx.beginPath();
+            ctx.moveTo(currentX, currentY);
+            ctx.lineTo(newX, newY);
+            ctx.strokeStyle = lineColor;
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            // Actualizar posición actual
+            currentX = newX;
+            currentY = newY;
+            
+            // Dibujar punto en la nueva posición
+            ctx.beginPath();
+            ctx.arc(currentX, currentY, 4, 0, Math.PI * 2);
+            ctx.fillStyle = '#FF5722';
+            ctx.fill();
+            
+            // Añadir al historial
+            addToHistory(direction);
+        }
+        
+        // Event listeners para los botones
+        document.getElementById('upBtn').addEventListener('click', () => drawLine('up'));
+        document.getElementById('downBtn').addEventListener('click', () => drawLine('down'));
+        document.getElementById('leftBtn').addEventListener('click', () => drawLine('left'));
+        document.getElementById('rightBtn').addEventListener('click', () => drawLine('right'));
+        
+        // Reiniciar dibujo
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            currentX = canvas.width / 2.5;
+            currentY = canvas.height / 2.5;
+            drawGrid();
+            historyList.innerHTML = '<div class="history-item">Inicio</div>';
+            moveCount = 0;
+        });
+        
+        // Inicializar la aplicación
+        init();
+    </script>
+</body>
+</html>
